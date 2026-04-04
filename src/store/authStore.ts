@@ -32,6 +32,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initialize: async () => {
     try {
+      // Initialize demo seeding in development environment
+      if (typeof window !== 'undefined') {
+        const { initializeDemoSeeding } = await import('../lib/demoSeeding')
+        await initializeDemoSeeding()
+      }
+
       const { data: { session } } = await supabase.auth.getSession()
       
       if (session?.user) {

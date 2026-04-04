@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { 
-  FileText, 
-  Calendar, 
-  MessageSquare, 
-  Download, 
+import {
+  FileText,
+  Calendar,
+  MessageSquare,
+  Download,
   TrendingUp,
   UserCheck,
   Clock,
-  Activity
+  Activity,
+  BarChart3
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +17,22 @@ import { useAuthStore } from '@/store/authStore'
 import { supabase } from '@/lib/supabase'
 import { formatDate, getRecordTypeColor } from '@/lib/utils'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+
+// Recharts imports
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  AreaChart,
+  Area
+} from 'recharts'
 
 interface DashboardStats {
   totalRecords: number
@@ -32,6 +49,12 @@ interface MedicalRecord {
   doctor_id: string
 }
 
+interface ChartData {
+  month: string
+  records: number
+  appointments: number
+}
+
 export default function PatientDashboard() {
   const { user } = useAuthStore()
   const [stats, setStats] = useState<DashboardStats>({
@@ -41,6 +64,7 @@ export default function PatientDashboard() {
     lastVisit: null
   })
   const [recentRecords, setRecentRecords] = useState<MedicalRecord[]>([])
+  const [chartData, setChartData] = useState<ChartData[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -90,6 +114,46 @@ export default function PatientDashboard() {
         .order('created_at', { ascending: false })
         .limit(5)
 
+      // Fetch records for chart (last 6 months)
+      const sixMonthsAgo = new Date()
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6)
+      
+      const { data: chartRecords } = await supabase
+        .from('medical_records')
+        .select('created_at')
+        .eq('patient_id', user.id)
+        .gte('created_at', sixMonthsAgo.toISOString())
+
+      // Generate chart data
+      const monthlyData: { [key: string]: { records: number, appointments: number } } = {}
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      
+      // Initialize last 6 months
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date()
+        date.setMonth(date.getMonth() - i)
+        const monthKey = `${monthNames[date.getMonth()]} ${date.getFullYear()}`
+        monthlyData[monthKey] = { records: 0, appointments: 0 }
+      }
+
+      // Count records by month
+      if (chartRecords) {
+        chartRecords.forEach(record => {
+          const date = new Date(record.created_at)
+          const monthKey = `${monthNames[date.getMonth()]} ${date.getFullYear()}`
+          if (monthlyData[monthKey]) {
+            monthlyData[monthKey].records++
+          }
+        })
+      }
+
+      // Convert to array for chart
+      const chartDataArray = Object.keys(monthlyData).map(month => ({
+        month,
+        records: monthlyData[month].records,
+        appointments: monthlyData[month].appointments
+      }))
+
       setStats({
         totalRecords: recordsCount || 0,
         upcomingAppointments: appointmentsCount || 0,
@@ -98,6 +162,7 @@ export default function PatientDashboard() {
       })
 
       setRecentRecords(records || [])
+      setChartData(chartDataArray)
     } catch (error) {
       console.error('Error fetching dashboard data:', error)
     } finally {
@@ -211,6 +276,67 @@ export default function PatientDashboard() {
               </Link>
             </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Health Timeline Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BarChart3 className="h-5 w-5" />
+            Health Timeline
+          </CardTitle>
+          <CardDescription>
+            Your medical records and health activity over the last 6 months
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {chartData.length > 0 ? (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={chartData}
+                  margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis
+                    dataKey="month"
+                    stroke="hsl(var(--muted-foreground))"
+                    fontSize={12}
+                  />
+                  <YAxis
+                    stroke="hsl(var(--muted-foreground))"
+                    fontSize={12}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--background))',
+                      borderColor: 'hsl(var(--border))',
+                      borderRadius: '6px'
+                    }}
+                  />
+                  <Legend />
+                  <Area
+                    type="monotone"
+                    dataKey="records"
+                    name="Medical Records"
+                    stroke="hsl(var(--primary))"
+                    fill="hsl(var(--primary))"
+                    fillOpacity={0.2}
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-muted-foreground">
+              <div className="text-center">
+                <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No chart data available</p>
+                <p className="text-sm">Start creating medical records to see your health timeline</p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
