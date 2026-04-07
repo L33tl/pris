@@ -99,48 +99,91 @@ create table messages (
 
 ## APPLICATION STRUCTURE
 src/
+
 ├── components/
+
 │   ├── layout/
+
 │   │   ├── Sidebar.tsx          # role-aware navigation
+
 │   │   ├── Header.tsx
+
 │   │   └── Layout.tsx
+
 │   ├── records/
+
 │   │   ├── RecordCard.tsx
+
 │   │   ├── RecordDetail.tsx
+
 │   │   └── RecordForm.tsx
+
 │   ├── appointments/
+
 │   │   ├── AppointmentCard.tsx
+
 │   │   └── BookingForm.tsx
+
 │   ├── messages/
+
 │   │   └── MessageThread.tsx
+
 │   └── ui/                      # shadcn components
+
 ├── pages/
+
 │   ├── auth/
+
 │   │   ├── LoginPage.tsx
+
 │   │   └── RegisterPage.tsx
+
 │   ├── patient/
+
 │   │   ├── Dashboard.tsx        # health summary, recent records, upcoming appts
+
 │   │   ├── MyRecords.tsx        # filterable list of own records
+
 │   │   ├── ShareRecords.tsx     # grant/revoke doctor access
+
 │   │   └── Appointments.tsx
+
 │   ├── doctor/
+
 │   │   ├── Dashboard.tsx        # today's appointments, patient queue
+
 │   │   ├── PatientList.tsx
+
 │   │   ├── PatientDetail.tsx    # full record history of one patient
+
 │   │   └── NewRecord.tsx        # create diagnosis / prescription
+
 │   └── admin/
+
 │       ├── Dashboard.tsx        # institution stats
+
 │       ├── UserManagement.tsx
+
 │       └── AuditLog.tsx         # access_log table viewer
+
 ├── hooks/
+
 │   ├── useAuth.ts
+
 │   ├── useRecords.ts
+
 │   └── useAppointments.ts
+
 ├── store/
+
 │   └── authStore.ts
+
 └── lib/
+
 ├── supabase.ts
+
 └── utils.ts
+
 
 ---
 
